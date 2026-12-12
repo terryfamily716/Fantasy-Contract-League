@@ -3,15 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fantasy GM versus Agents - Rookie Player Pool - V0.02</title>
+<title>Fantasy GM versus Agents - Rookie Player Pool - V0.03</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #0f1419; color: #e2e8f0; font-family: 'Segoe UI', Arial, sans-serif; padding: 16px; }
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
   .header h1 { font-size: 22px; color: #3b82f6; }
   .header .subtitle { font-size: 13px; color: #94a3b8; margin-top: 2px; }
   .version { color: #FFD700; font-size: 12px; }
-  .home-link { color: #60a5fa; font-size: 13px; text-decoration: none; }
+  .home-link { color: #60a5fa; font-size: 13px; text-decoration: none; margin-left: 12px; }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .nav-links a { background: #1a1f2e; color: #60a5fa; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-size: 13px; border: 1px solid #334155; }
+  .nav-links a.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
   .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
   .filters button { background: #1a1f2e; border: 1px solid #334155; color: #94a3b8; padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; }
   .filters button.active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
@@ -21,8 +24,8 @@
   .card .name { font-size: 15px; font-weight: bold; color: #e2e8f0; }
   .card .pos { font-size: 12px; color: #60a5fa; margin-top: 2px; }
   .card .team { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-  .card .age { font-size: 11px; color: #64748b; margin-top: 4px; }
-  .card .salary { font-size: 13px; font-weight: bold; color: #22c55e; margin-top: 8px; }
+  .card .meta { font-size: 11px; color: #64748b; margin-top: 4px; }
+  .card .pick { font-size: 12px; font-weight: bold; color: #f59e0b; margin-top: 6px; }
   .detail { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
   .detail.show { display: flex; }
   .detail-card { background: #1a1f2e; border-radius: 12px; padding: 24px; max-width: 400px; width: 100%; border: 1px solid #334155; }
@@ -32,19 +35,26 @@
   .detail-card .row .label { color: #64748b; }
   .detail-card .row .value { color: #e2e8f0; font-weight: bold; }
   .detail-card .close { margin-top: 16px; background: #475569; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; cursor: pointer; width: 100%; }
+  .count { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
 </style>
 </head>
 <body>
   <div class="header">
     <div>
       <h1>Fantasy GM versus Agents</h1>
-      <div class="subtitle">Rookie Player Pool - 2026 Draft Class</div>
+      <div class="subtitle">Rookie Player Pool - 2026 Draft Class (All 257)</div>
     </div>
     <div style="text-align:right">
-      <a class="home-link" href="rookie-draft.html">Back to Rookie Draft</a>
-      <div class="version">12.12.26 V0.02</div>
+      <a class="home-link" href="index.html">Home</a>
+      <a class="home-link" href="rookie-draft.html">Rookie Draft</a>
+      <div class="version">12.12.26 V0.03</div>
     </div>
   </div>
+  <div class="nav-links">
+    <a class="active" href="players.html">Rookie Pool</a>
+    <a href="all-players.html">All Players Pool</a>
+  </div>
+  <div class="count" id="count"></div>
   <div class="filters" id="filters"></div>
   <div class="pool" id="pool"></div>
   <div class="detail" id="detail">
@@ -54,55 +64,17 @@
       <div class="row"><span class="label">Position</span><span class="value" id="dPos"></span></div>
       <div class="row"><span class="label">Team</span><span class="value" id="dTeam"></span></div>
       <div class="row"><span class="label">Age</span><span class="value" id="dAge"></span></div>
-      <div class="row"><span class="label">Rookie Salary</span><span class="value" id="dSalary"></span></div>
-      <div class="row"><span class="label">Option Year</span><span class="value" id="dTerm"></span></div>
-      <div class="row"><span class="label">Agent</span><span class="value" id="dAgent"></span></div>
+      <div class="row"><span class="label">College</span><span class="value" id="dCollege"></span></div>
+      <div class="row"><span class="label">NFL Draft Pick</span><span class="value" id="dPick"></span></div>
+      <div class="row"><span class="label">Note</span><span class="value">Salary assigned by draft slot</span></div>
       <button class="close" onclick="closeDetail()">Close</button>
     </div>
   </div>
+<script src="players.js"></script>
 <script>
-  var agents = ["Marcus Delacroix","Elena Vasquez","Jamal Brooks","Priya Nair","Derek Okafor","Sofia Reyes"];
-  var rookiePool = [
-    {name:"Fernando Mendoza",pos:"QB",team:"Raiders",age:22,sal:14.3,opt:4.8},
-    {name:"Jeremiyah Love",pos:"RB",team:"Cardinals",age:21,sal:13.2,opt:4.4},
-    {name:"Jadarian Price",pos:"RB",team:"Seahawks",age:22,sal:12.8,opt:4.3},
-    {name:"Carnell Tate",pos:"WR",team:"Titans",age:22,sal:12.4,opt:4.1},
-    {name:"Makai Lemon",pos:"WR",team:"Eagles",age:21,sal:11.9,opt:4.0},
-    {name:"KC Concepcion",pos:"WR",team:"Browns",age:22,sal:11.5,opt:3.8},
-    {name:"Jordyn Tyson",pos:"WR",team:"Saints",age:22,sal:11.1,opt:3.7},
-    {name:"Ty Simpson",pos:"QB",team:"Rams",age:23,sal:10.6,opt:3.5},
-    {name:"Carson Beck",pos:"QB",team:"Cardinals",age:23,sal:10.2,opt:3.4},
-    {name:"Drew Allar",pos:"QB",team:"Steelers",age:22,sal:9.8,opt:3.3},
-    {name:"Cade Klubnik",pos:"QB",team:"Jets",age:22,sal:9.4,opt:3.1},
-    {name:"Kenyon Sadiq",pos:"TE",team:"Jets",age:22,sal:8.9,opt:3.0},
-    {name:"Marcus Williams",pos:"RB",team:"Bills",age:22,sal:4.1,opt:1.4},
-    {name:"DeShawn Jackson",pos:"WR",team:"Ravens",age:22,sal:3.9,opt:1.3},
-    {name:"Tyler Reed",pos:"OT",team:"Cowboys",age:22,sal:3.7,opt:1.2},
-    {name:"Chris Moore",pos:"CB",team:"--",age:22,sal:3.5,opt:1.2},
-    {name:"Andre Davis",pos:"S",team:"49ers",age:22,sal:3.3,opt:1.1},
-    {name:"James Brown",pos:"LB",team:"Packers",age:22,sal:3.1,opt:1.0},
-    {name:"Mike Taylor",pos:"DE",team:"Vikings",age:22,sal:2.9,opt:1.0},
-    {name:"Ryan Clark",pos:"DT",team:"Broncos",age:22,sal:2.7,opt:0.9},
-    {name:"Sam Wilson",pos:"G",team:"Chiefs",age:22,sal:2.5,opt:0.8},
-    {name:"Tom Harris",pos:"TE",team:"Dolphins",age:22,sal:2.3,opt:0.8},
-    {name:"Dan Lewis",pos:"RB",team:"Bears",age:22,sal:2.1,opt:0.7},
-    {name:"Joe Martin",pos:"WR",team:"Bengals",age:22,sal:1.9,opt:0.6},
-    {name:"Alex Turner",pos:"QB",team:"Texans",age:22,sal:1.7,opt:0.6},
-    {name:"Brian Scott",pos:"RB",team:"Colts",age:22,sal:1.5,opt:0.5},
-    {name:"Chris Evans",pos:"WR",team:"Falcons",age:22,sal:1.3,opt:0.4},
-    {name:"Derek King",pos:"OT",team:"Lions",age:22,sal:1.1,opt:0.4},
-    {name:"Ethan Moore",pos:"CB",team:"Saints",age:22,sal:0.9,opt:0.3},
-    {name:"Frank Hall",pos:"S",team:"Buccaneers",age:22,sal:0.8,opt:0.3},
-    {name:"Greg Young",pos:"LB",team:"Panthers",age:22,sal:0.7,opt:0.2},
-    {name:"Henry Ward",pos:"DE",team:"Commanders",age:22,sal:0.6,opt:0.2},
-    {name:"Ian Ross",pos:"DT",team:"Patriots",age:22,sal:0.5,opt:0.2},
-    {name:"Jake Bell",pos:"G",team:"Eagles",age:22,sal:0.4,opt:0.1},
-    {name:"Kyle Ford",pos:"TE",team:"Giants",age:22,sal:0.3,opt:0.1},
-    {name:"Leo Grant",pos:"K",team:"Jets",age:22,sal:0.2,opt:0.1}
-  ];
   var pool = document.getElementById("pool");
   var filters = document.getElementById("filters");
-  var positions = ["All","QB","RB","WR","TE","DE","DT","LB","CB","S","OT","G","K"];
+  var positions = ["All","QB","RB","WR","TE","ED","DE","DT","LB","CB","S","OT","G","K"];
   var currentFilter = "All";
   positions.forEach(function(p) {
     var btn = document.createElement("button");
@@ -116,18 +88,19 @@
     };
     filters.appendChild(btn);
   });
-  function fmt(n) { return "$" + n.toFixed(1) + "M"; }
   function renderPool() {
     pool.innerHTML = "";
-    rookiePool.forEach(function(p, i) {
+    var shown = 0;
+    rookiePool.forEach(function(p) {
       if (currentFilter !== "All" && p.pos !== currentFilter) return;
-      p._agent = agents[i % agents.length];
+      shown++;
       var card = document.createElement("div");
       card.className = "card";
       card.onclick = function() { showDetail(p); };
-      card.innerHTML = "<div class=\"name\">" + p.name + "</div><div class=\"pos\">" + p.pos + "</div><div class=\"team\">" + p.team + "</div><div class=\"age\">Age " + p.age + "</div><div class=\"salary\">" + fmt(p.sal) + "</div>";
+      card.innerHTML = "<div class=\"name\">" + p.name + "</div><div class=\"pos\">" + p.pos + "</div><div class=\"team\">" + p.team + "</div><div class=\"meta\">Age " + p.age + " | " + (p.college || "") + "</div><div class=\"pick\">Pick #" + p.pick + "</div>";
       pool.appendChild(card);
     });
+    document.getElementById("count").textContent = shown + " rookies shown (of " + rookiePool.length + " total)";
   }
   function showDetail(p) {
     document.getElementById("dName").textContent = p.name;
@@ -135,9 +108,8 @@
     document.getElementById("dPos").textContent = p.pos;
     document.getElementById("dTeam").textContent = p.team;
     document.getElementById("dAge").textContent = p.age;
-    document.getElementById("dSalary").textContent = fmt(p.sal) + "/yr";
-    document.getElementById("dTerm").textContent = "Option: " + fmt(p.opt);
-    document.getElementById("dAgent").textContent = p._agent;
+    document.getElementById("dCollege").textContent = p.college || "—";
+    document.getElementById("dPick").textContent = "#" + p.pick;
     document.getElementById("detail").classList.add("show");
   }
   function closeDetail() {
