@@ -10,6 +10,7 @@ body{background:#0f1419;color:#e8e8e8;font-family:Arial,sans-serif}
 .header{background:#1a1f2e;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #3b82f6}
 .title{font-size:24px;color:#FFD700;font-weight:bold}
 .subtitle{font-size:13px;color:#60a5fa}
+.nav-tab{background:#3b82f6;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:bold;text-decoration:none;white-space:nowrap}
 .round-bar{background:#1a1f2e;padding:8px 20px;display:flex;gap:8px;overflow-x:auto}
 .round-tab{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;background:#252b3d;color:#8a93a6;white-space:nowrap}
 .round-tab.active{background:#3b82f6;color:#fff;font-weight:bold}
@@ -24,7 +25,7 @@ body{background:#0f1419;color:#e8e8e8;font-family:Arial,sans-serif}
 .roster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding:12px}
 .roster-slot{background:#1a1f2e;border:1px solid #252b3d;border-radius:6px;padding:8px;font-size:12px;min-height:70px}
 .roster-slot.empty{border-style:dashed;color:#4a5568}
-.pos-QB{background:#f59e0b;color:#000}.pos-RB{background:#22c55e;color:#000}.pos-WR{background:#3b82f6;color:#fff}.pos-TE{background:#a855f7;color:#fff}.pos-K{background:#6b7280;color:#fff}.pos-DEF{background:#ef4444;color:#fff}
+.pos-QB{background:#f59e0b;color:#000}.pos-RB{background:#22c55e;color:#000}.pos-WR{background:#3b82f6;color:#fff}.pos-TE{background:#a855f7;color:#fff}.pos-K{background:#6b7280;color:#fff}.pos-DEF{background:#ef4444;color:#fff}.pos-OT{background:#14b8a6;color:#000}.pos-CB{background:#ec4899;color:#fff}.pos-S{background:#8b5cf6;color:#fff}.pos-LB{background:#f97316;color:#000}.pos-DE{background:#dc2626;color:#fff}.pos-DT{background:#b91c1c;color:#fff}.pos-G{background:#0891b2;color:#fff}
 .player-card{background:#1a1f2e;border-radius:8px;padding:10px;border-left:4px solid #3b82f6;margin-bottom:8px;font-size:13px}
 .salary{color:#22c55e;font-weight:bold}
 .option{color:#f59e0b;font-size:11px}
@@ -34,11 +35,14 @@ body{background:#0f1419;color:#e8e8e8;font-family:Arial,sans-serif}
 </head>
 <body>
 <div class="header">
-<div><div class="title">ROOKIE DRAFT</div><div class="subtitle">Fantasy GM vs Agents - 5 Rounds, 12 Teams, 60 Picks</div></div>
+<div><div class="title">ROOKIE DRAFT</div><div class="subtitle">Fantasy GM vs Agents - 5 Rounds, 12 Teams, 60 Picks - Rookies Only</div></div>
+<div style="display:flex;gap:10px;align-items:center">
+<a class="nav-tab" href="players.html">Player Pool</a>
 <div class="on-clock" id="clock">ON THE CLOCK: TEAM 1</div>
 </div>
+</div>
 <div class="round-bar" id="roundBar"></div>
-<div class="cap-bar">League Cap: <b>$200M</b> | Your Team Used: <span class="cap-used" id="capUsed">$0</span> | Remaining: <span class="cap-left" id="capLeft">$200M</span></div>
+<div class="cap-bar">League Cap: <b>$301M</b> | Your Team Used: <span class="cap-used" id="capUsed">$0</span> | Remaining: <span class="cap-left" id="capLeft">$301M</span></div>
 <div class="board" id="board"></div>
 <div class="roster-grid" id="roster"></div>
 <script>
@@ -49,6 +53,7 @@ const PLAYERS=[
 {n:"Alex Turner",p:"QB",t:"Texans",s:1.7,o:0.6},{n:"Brian Scott",p:"RB",t:"Colts",s:1.5,o:0.5},{n:"Chris Evans",p:"WR",t:"Falcons",s:1.3,o:0.4},{n:"Derek King",p:"OT",t:"Lions",s:1.1,o:0.4},{n:"Ethan Moore",p:"CB",t:"Saints",s:0.9,o:0.3},{n:"Frank Hall",p:"S",t:"Buccaneers",s:0.8,o:0.3},{n:"Greg Young",p:"LB",t:"Panthers",s:0.7,o:0.2},{n:"Henry Ward",p:"DE",t:"Commanders",s:0.6,o:0.2},{n:"Ian Ross",p:"DT",t:"Patriots",s:0.5,o:0.2},{n:"Jake Bell",p:"G",t:"Eagles",s:0.4,o:0.1},{n:"Kyle Ford",p:"TE",t:"Giants",s:0.3,o:0.1},{n:"Leo Grant",p:"K",t:"Jets",s:0.2,o:0.1}
 ];
 let currentPick=0,rosters=TEAMS.map(()=>([])),capUsed=0;
+const LEAGUE_CAP=301;
 const roundBar=document.getElementById("roundBar");
 for(let r=1;r<=5;r++){const t=document.createElement("div");t.className="round-tab"+(r===1?" active":"");t.textContent="Round "+r;t.onclick=()=>showRound(r);roundBar.appendChild(t)}
 function showRound(r){document.querySelectorAll(".round-tab").forEach((t,i)=>t.classList.toggle("active",i===r-1));renderBoard(r)}
@@ -69,7 +74,7 @@ function makePick(team,round){
  const pl=pool[0];rosters[team].push(pl);
  const sal=pl.s;capUsed+=sal;
  document.getElementById("capUsed").textContent="$"+capUsed.toFixed(1)+"M";
- document.getElementById("capLeft").textContent="$"+(200-capUsed).toFixed(1)+"M";
+ document.getElementById("capLeft").textContent="$"+(LEAGUE_CAP-capUsed).toFixed(1)+"M";
  currentPick++;renderBoard(round);renderRoster();
 }
 function renderRoster(){
