@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rookie Draft - Fantasy GM vs Agents</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f1419;color:#e8e8e8;font-family:Arial,sans-serif}
+.header{background:#1a1f2e;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #3b82f6}
+.title{font-size:24px;color:#FFD700;font-weight:bold}
+.subtitle{font-size:13px;color:#60a5fa}
+.round-bar{background:#1a1f2e;padding:8px 20px;display:flex;gap:8px;overflow-x:auto}
+.round-tab{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;background:#252b3d;color:#8a93a6;white-space:nowrap}
+.round-tab.active{background:#3b82f6;color:#fff;font-weight:bold}
+.on-clock{background:#ef4444;color:#fff;padding:8px 16px;border-radius:8px;font-weight:bold;font-size:15px;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.board{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;padding:12px}
+.team-cell{background:#1a1f2e;border:2px solid #252b3d;border-radius:6px;padding:6px;min-height:90px;text-align:center;font-size:11px;cursor:pointer;transition:all .2s}
+.team-cell.current{border-color:#ef4444;box-shadow:0 0 12px #ef4444;background:#2a1f1f}
+.team-cell.picked{border-color:#22c55e}
+.team-name{font-weight:bold;color:#60a5fa;font-size:12px}
+.pick-num{color:#8a93a6;font-size:10px}
+.roster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding:12px}
+.roster-slot{background:#1a1f2e;border:1px solid #252b3d;border-radius:6px;padding:8px;font-size:12px;min-height:70px}
+.roster-slot.empty{border-style:dashed;color:#4a5568}
+.pos-QB{background:#f59e0b;color:#000}.pos-RB{background:#22c55e;color:#000}.pos-WR{background:#3b82f6;color:#fff}.pos-TE{background:#a855f7;color:#fff}.pos-K{background:#6b7280;color:#fff}.pos-DEF{background:#ef4444;color:#fff}
+.player-card{background:#1a1f2e;border-radius:8px;padding:10px;border-left:4px solid #3b82f6;margin-bottom:8px;font-size:13px}
+.salary{color:#22c55e;font-weight:bold}
+.option{color:#f59e0b;font-size:11px}
+.cap-bar{background:#1a1f2e;padding:8px 20px;font-size:13px}
+.cap-used{color:#ef4444}.cap-left{color:#22c55e}
+</style>
+</head>
+<body>
+<div class="header">
+<div><div class="title">ROOKIE DRAFT</div><div class="subtitle">Fantasy GM vs Agents - 5 Rounds, 12 Teams, 60 Picks</div></div>
+<div class="on-clock" id="clock">ON THE CLOCK: TEAM 1</div>
+</div>
+<div class="round-bar" id="roundBar"></div>
+<div class="cap-bar">League Cap: <b>$200M</b> | Your Team Used: <span class="cap-used" id="capUsed">$0</span> | Remaining: <span class="cap-left" id="capLeft">$200M</span></div>
+<div class="board" id="board"></div>
+<div class="roster-grid" id="roster"></div>
+<script>
+const TEAMS=["Jets","Titans","Raiders","Browns","Bengals","Chiefs","Dolphins","Bears","Jaguars","Giants","Chargers","Cardinals"];
+const PLAYERS=[
+{n:"Fernando Mendoza",p:"QB",t:"Raiders",s:14.3,o:4.8},{n:"Jeremiyah Love",p:"RB",t:"Cardinals",s:13.2,o:4.4},{n:"Jadarian Price",p:"RB",t:"Seahawks",s:12.8,o:4.3},{n:"Carnell Tate",p:"WR",t:"Titans",s:12.4,o:4.1},{n:"Makai Lemon",p:"WR",t:"Eagles",s:11.9,o:4.0},{n:"KC Concepcion",p:"WR",t:"Browns",s:11.5,o:3.8},{n:"Jordyn Tyson",p:"WR",t:"Saints",s:11.1,o:3.7},{n:"Ty Simpson",p:"QB",t:"Rams",s:10.6,o:3.5},{n:"Carson Beck",p:"QB",t:"Cardinals",s:10.2,o:3.4},{n:"Drew Allar",p:"QB",t:"Steelers",s:9.8,o:3.3},{n:"Cade Klubnik",p:"QB",t:"Jets",s:9.4,o:3.1},{n:"Kenyon Sadiq",p:"TE",t:"Jets",s:8.9,o:3.0},
+{n:"Marcus Williams",p:"RB",t:"Bills",s:4.1,o:1.4},{n:"DeShawn Jackson",p:"WR",t:"Ravens",s:3.9,o:1.3},{n:"Tyler Reed",p:"OT",t:"Cowboys",s:3.7,o:1.2},{n:"Chris Moore",p:"CB",s:3.5,o:1.2},{n:"Andre Davis",p:"S",t:"49ers",s:3.3,o:1.1},{n:"James Brown",p:"LB",t:"Packers",s:3.1,o:1.0},{n:"Mike Taylor",p:"DE",t:"Vikings",s:2.9,o:1.0},{n:"Ryan Clark",p:"DT",t:"Broncos",s:2.7,o:0.9},{n:"Sam Wilson",p:"G",t:"Chiefs",s:2.5,o:0.8},{n:"Tom Harris",p:"TE",t:"Dolphins",s:2.3,o:0.8},{n:"Dan Lewis",p:"RB",t:"Bears",s:2.1,o:0.7},{n:"Joe Martin",p:"WR",t:"Bengals",s:1.9,o:0.6},
+{n:"Alex Turner",p:"QB",t:"Texans",s:1.7,o:0.6},{n:"Brian Scott",p:"RB",t:"Colts",s:1.5,o:0.5},{n:"Chris Evans",p:"WR",t:"Falcons",s:1.3,o:0.4},{n:"Derek King",p:"OT",t:"Lions",s:1.1,o:0.4},{n:"Ethan Moore",p:"CB",t:"Saints",s:0.9,o:0.3},{n:"Frank Hall",p:"S",t:"Buccaneers",s:0.8,o:0.3},{n:"Greg Young",p:"LB",t:"Panthers",s:0.7,o:0.2},{n:"Henry Ward",p:"DE",t:"Commanders",s:0.6,o:0.2},{n:"Ian Ross",p:"DT",t:"Patriots",s:0.5,o:0.2},{n:"Jake Bell",p:"G",t:"Eagles",s:0.4,o:0.1},{n:"Kyle Ford",p:"TE",t:"Giants",s:0.3,o:0.1},{n:"Leo Grant",p:"K",t:"Jets",s:0.2,o:0.1}
+];
+let currentPick=0,rosters=TEAMS.map(()=>([])),capUsed=0;
+const roundBar=document.getElementById("roundBar");
+for(let r=1;r<=5;r++){const t=document.createElement("div");t.className="round-tab"+(r===1?" active":"");t.textContent="Round "+r;t.onclick=()=>showRound(r);roundBar.appendChild(t)}
+function showRound(r){document.querySelectorAll(".round-tab").forEach((t,i)=>t.classList.toggle("active",i===r-1));renderBoard(r)}
+function renderBoard(r){
+ const b=document.getElementById("board");b.innerHTML="";
+ for(let i=0;i<12;i++){
+  const pick=(r-1)*12+i+1;const cell=document.createElement("div");
+  cell.className="team-cell"+(pick-1===currentPick?" current":rosters[i].length>=r?" picked":"");
+  cell.innerHTML='<div class="pick-num">#'+pick+'</div><div class="team-name">'+TEAMS[i]+'</div><div>'+(rosters[i][r-1]?rosters[i][r-1].n:"---")+'</div>';
+  cell.onclick=()=>makePick(i,r);b.appendChild(cell);
+ }
+ document.getElementById("clock").textContent="ON THE CLOCK: "+TEAMS[currentPick%12]+" - Pick "+(currentPick+1);
+}
+function makePick(team,round){
+ if(rosters[team].length>=round)return;
+ const pool=PLAYERS.filter(p=>!rosters.flat().includes(p));
+ if(!pool.length)return;
+ const pl=pool[0];rosters[team].push(pl);
+ const sal=pl.s;capUsed+=sal;
+ document.getElementById("capUsed").textContent="$"+capUsed.toFixed(1)+"M";
+ document.getElementById("capLeft").textContent="$"+(200-capUsed).toFixed(1)+"M";
+ currentPick++;renderBoard(round);renderRoster();
+}
+function renderRoster(){
+ const rg=document.getElementById("roster");rg.innerHTML="";
+ rosters.forEach((r,i)=>{
+  const h=document.createElement("div");h.style.fontWeight="bold";h.style.color="#60a5fa";h.style.marginTop="8px";h.textContent=TEAMS[i];rg.appendChild(h);
+  for(let s=0;s<5;s++){
+   const slot=document.createElement("div");slot.className="roster-slot"+(r[s]?"":" empty");
+   if(r[s]){slot.innerHTML='<span class="pos-'+r[s].p+'">'+r[s].p+'</span> '+r[s].n+'<br><span class="salary">$'+r[s].s.toFixed(1)+'M</span> <span class="option">Opt: $'+r[s].o.toFixed(1)+'M</span>';}
+   else slot.textContent="Round "+(s+1);rg.appendChild(slot);
+  }
+ });
+}
+renderBoard(1);renderRoster();
+</script>
+</body>
+</html>
