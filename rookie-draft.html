@@ -25,12 +25,25 @@ body{background:#0f1419;color:#e8e8e8;font-family:Arial,sans-serif}
 .roster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding:12px}
 .roster-slot{background:#1a1f2e;border:1px solid #252b3d;border-radius:6px;padding:8px;font-size:12px;min-height:70px}
 .roster-slot.empty{border-style:dashed;color:#4a5568}
-.pos-QB{background:#f59e0b;color:#000}.pos-RB{background:#22c55e;color:#000}.pos-WR{background:#3b82f6;color:#fff}.pos-TE{background:#a855f7;color:#fff}.pos-K{background:#6b7280;color:#fff}.pos-DEF{background:#ef4444;color:#fff}.pos-OT{background:#14b8a6;color:#000}.pos-CB{background:#ec4899;color:#fff}.pos-S{background:#8b5cf6;color:#fff}.pos-LB{background:#f97316;color:#000}.pos-DE{background:#dc2626;color:#fff}.pos-DT{background:#b91c1c;color:#fff}.pos-G{background:#0891b2;color:#fff}
+.pos-QB{background:#f59e0b;color:#000}.pos-RB{background:#22c55e;color:#000}.pos-WR{background:#3b82f6;color:#fff}.pos-TE{background:#a855f7;color:#fff}.pos-K{background:#6b7280;color:#fff}.pos-DEF{background:#ef4444;color:#fff}.pos-OT{background:#14b8a6;color:#000}.pos-CB{background:#ec4899;color:#fff}.pos-S{background:#8b5cf6;color:#fff}.pos-LB{background:#f97316;color:#000}.pos-DE{background:#dc2626;color:#fff}.pos-DT{background:#b91c1c;color:#fff}.pos-G{background:#0891b2;color:#000}
 .player-card{background:#1a1f2e;border-radius:8px;padding:10px;border-left:4px solid #3b82f6;margin-bottom:8px;font-size:13px}
 .salary{color:#22c55e;font-weight:bold}
 .option{color:#f59e0b;font-size:11px}
 .cap-bar{background:#1a1f2e;padding:8px 20px;font-size:13px}
 .cap-used{color:#ef4444}.cap-left{color:#22c55e}
+.popup-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:100}
+.popup{background:#1a1f2e;border:2px solid #3b82f6;border-radius:12px;padding:24px;max-width:420px;width:90%}
+.popup h2{color:#FFD700;font-size:20px;margin-bottom:4px}
+.popup .meta{color:#60a5fa;font-size:13px;margin-bottom:12px}
+.popup .slot-line{background:#252b3d;border-radius:8px;padding:12px;margin-bottom:12px;font-size:14px}
+.popup .slot-line b{color:#22c55e}
+.popup .guarantee-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:13px}
+.popup .guarantee-row input{width:90px;background:#0f1419;border:1px solid #3b82f6;color:#e8e8e8;border-radius:6px;padding:6px 8px;font-size:13px}
+.popup-btns{display:flex;gap:10px}
+.btn-accept{flex:1;background:#22c55e;color:#000;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:bold;cursor:pointer}
+.btn-pass{flex:1;background:#6b7280;color:#fff;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:bold;cursor:pointer}
+.btn-nego{flex:1;background:#f59e0b;color:#000;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:bold;cursor:pointer}
+.ai-note{color:#8a93a6;font-size:12px;margin-top:10px;text-align:center}
 </style>
 </head>
 <body>
@@ -52,6 +65,7 @@ const PLAYERS=[
 {n:"Marcus Williams",p:"RB",t:"Bills",s:4.1,o:1.4},{n:"DeShawn Jackson",p:"WR",t:"Ravens",s:3.9,o:1.3},{n:"Tyler Reed",p:"OT",t:"Cowboys",s:3.7,o:1.2},{n:"Chris Moore",p:"CB",s:3.5,o:1.2},{n:"Andre Davis",p:"S",t:"49ers",s:3.3,o:1.1},{n:"James Brown",p:"LB",t:"Packers",s:3.1,o:1.0},{n:"Mike Taylor",p:"DE",t:"Vikings",s:2.9,o:1.0},{n:"Ryan Clark",p:"DT",t:"Broncos",s:2.7,o:0.9},{n:"Sam Wilson",p:"G",t:"Chiefs",s:2.5,o:0.8},{n:"Tom Harris",p:"TE",t:"Dolphins",s:2.3,o:0.8},{n:"Dan Lewis",p:"RB",t:"Bears",s:2.1,o:0.7},{n:"Joe Martin",p:"WR",t:"Bengals",s:1.9,o:0.6},
 {n:"Alex Turner",p:"QB",t:"Texans",s:1.7,o:0.6},{n:"Brian Scott",p:"RB",t:"Colts",s:1.5,o:0.5},{n:"Chris Evans",p:"WR",t:"Falcons",s:1.3,o:0.4},{n:"Derek King",p:"OT",t:"Lions",s:1.1,o:0.4},{n:"Ethan Moore",p:"CB",t:"Saints",s:0.9,o:0.3},{n:"Frank Hall",p:"S",t:"Buccaneers",s:0.8,o:0.3},{n:"Greg Young",p:"LB",t:"Panthers",s:0.7,o:0.2},{n:"Henry Ward",p:"DE",t:"Commanders",s:0.6,o:0.2},{n:"Ian Ross",p:"DT",t:"Patriots",s:0.5,o:0.2},{n:"Jake Bell",p:"G",t:"Eagles",s:0.4,o:0.1},{n:"Kyle Ford",p:"TE",t:"Giants",s:0.3,o:0.1},{n:"Leo Grant",p:"K",t:"Jets",s:0.2,o:0.1}
 ];
+const SLOT=[14.3,13.2,12.8,12.4,11.9,11.5,11.1,10.6,10.2,9.8,9.4,8.9,4.1,3.9,3.7,3.5,3.3,3.1,2.9,2.7,2.5,2.3,2.1,1.9,1.7,1.5,1.3,1.1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2];
 let currentPick=0,rosters=TEAMS.map(()=>([])),capUsed=0;
 const LEAGUE_CAP=301;
 const roundBar=document.getElementById("roundBar");
@@ -63,19 +77,68 @@ function renderBoard(r){
   const pick=(r-1)*12+i+1;const cell=document.createElement("div");
   cell.className="team-cell"+(pick-1===currentPick?" current":rosters[i].length>=r?" picked":"");
   cell.innerHTML='<div class="pick-num">#'+pick+'</div><div class="team-name">'+TEAMS[i]+'</div><div>'+(rosters[i][r-1]?rosters[i][r-1].n:"---")+'</div>';
-  cell.onclick=()=>makePick(i,r);b.appendChild(cell);
+  cell.onclick=()=>handleCellClick(i,r);b.appendChild(cell);
  }
  document.getElementById("clock").textContent="ON THE CLOCK: "+TEAMS[currentPick%12]+" - Pick "+(currentPick+1);
+ checkTurn();
 }
-function makePick(team,round){
+function handleCellClick(team,round){
  if(rosters[team].length>=round)return;
+ if(team!==0)return;
+ nominate(team,round);
+}
+function nominate(team,round){
  const pool=PLAYERS.filter(p=>!rosters.flat().includes(p));
  if(!pool.length)return;
- const pl=pool[0];rosters[team].push(pl);
- const sal=pl.s;capUsed+=sal;
+ const pl=pool[Math.floor(Math.random()*Math.min(pool.length,8))];
+ const pickNum=currentPick+1;
+ const slotVal=SLOT[Math.min(pickNum-1,59)];
+ showPopup(pl,slotVal,team,round);
+}
+function showPopup(pl,slotVal,team,round){
+ const old=document.getElementById("pickPopup");if(old)old.remove();
+ const ov=document.createElement("div");ov.className="popup-overlay";ov.id="pickPopup";
+ const gMax=Math.round(slotVal*0.35*10)/10;
+ ov.innerHTML='<div class="popup"><h2>'+pl.n+'</h2><div class="meta">'+pl.p+' | '+pl.t+' | Pick #'+ (currentPick+1)+'</div><div class="slot-line">Slotted Salary: <b>$'+slotVal.toFixed(1)+'M</b> over 4 years<br>Option Bonus: $'+pl.o.toFixed(1)+'M</div><div class="guarantee-row">Guarantee ask: <input type="number" id="guarIn" value="'+gMax+'" step="0.1" min="0" max="'+gMax+'"> $M <span style="color:#8a93a6">(max '+gMax+'M)</span></div><div class="popup-btns"><button class="btn-accept" onclick="acceptPick()">ACCEPT</button><button class="btn-nego" onclick="negoPick()">NEGOTIATE</button><button class="btn-pass" onclick="passPick()">PASS</button></div><div class="ai-note">Rookie scale is binding - base and bonus locked by slot</div></div>';
+ document.body.appendChild(ov);
+ window._pending={pl:pl,slotVal:slotVal,team:team,round:round,guarIn:gMax};}
+function acceptPick(){
+ const p=window._pending;const pl=p.pl;
+ rosters[p.team].push(pl);
+ const sal=p.slotVal;capUsed+=sal;
  document.getElementById("capUsed").textContent="$"+capUsed.toFixed(1)+"M";
  document.getElementById("capLeft").textContent="$"+(LEAGUE_CAP-capUsed).toFixed(1)+"M";
- currentPick++;renderBoard(round);renderRoster();
+ document.getElementById("pickPopup").remove();currentPick++;advanceTurn();}
+function negoPick(){
+ const p=window._pending;const g=parseFloat(document.getElementById("guarIn").value)||0;
+ const maxG=Math.round(p.slotVal*0.35*10)/10;
+ if(g>maxG){alert("Guarantee can't exceed "+maxG+"M on the rookie scale");return;}
+ p.pl.g=g;acceptPick();}
+function passPick(){
+ document.getElementById("pickPopup").remove();currentPick++;advanceTurn();}
+function advanceTurn(){
+ const r=Math.floor(currentPick/12)+1;
+ if(currentPick>=60){document.getElementById("clock").textContent="DRAFT COMPLETE";renderBoard(5);renderRoster();return;}
+ const team=currentPick%12;
+ renderBoard(r);renderRoster();
+ if(team===0){return;}
+ setTimeout(()=>aiPick(team),600);}
+function aiPick(team){
+ const r=Math.floor(currentPick/12)+1;
+ const pool=PLAYERS.filter(p=>!rosters.flat().includes(p));
+ if(!pool.length){currentPick++;advanceTurn();return;}
+ const pl=pool[0];
+ rosters[team].push(pl);
+ capUsed+=SLOT[Math.min(currentPick,59)];
+ document.getElementById("capUsed").textContent="$"+capUsed.toFixed(1)+"M";
+ document.getElementById("capLeft").textContent="$"+(LEAGUE_CAP-capUsed).toFixed(1)+"M";
+ currentPick++;advanceTurn();}
+function checkTurn(){
+ const team=currentPick%12;
+ if(team===0&&currentPick<60){
+  const r=Math.floor(currentPick/12)+1;
+  if(!document.getElementById("pickPopup")){nominate(0,r);}
+ }
 }
 function renderRoster(){
  const rg=document.getElementById("roster");rg.innerHTML="";
@@ -88,7 +151,7 @@ function renderRoster(){
   }
  });
 }
-renderBoard(1);renderRoster();
+renderBoard(1);renderRoster();checkTurn();
 </script>
 </body>
 </html>
