@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fantasy GM versus Agents - Draft Board - V0.10</title>
+<title>Fantasy GM versus Agents - Draft Board - V0.11</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #0f1419; color: #e2e8f0; font-family: 'Segoe UI', Arial, sans-serif; padding: 16px; }
@@ -74,7 +74,7 @@
     </div>
     <div style="text-align:right">
       <a class="home-link" href="index.html">Back to Home</a>
-      <div class="version">11.26.26 V0.10</div>
+      <div class="version">11.26.26 V0.11</div>
     </div>
   </div>
   <div class="cap-tracker">League Cap: $301,000,000 | Your Team Used: <span id="capUsed">$0</span> | Remaining: <span class="remaining" id="capRemaining">$301,000,000</span></div>
@@ -182,8 +182,12 @@
       rEl.textContent = ratings[t].toUpperCase();
     });
   }
-  function shouldTriggerWaiver(team) {
-    return ratings[team] === "contender" || ratings[team] === "bubble";
+  // No-trade waiver triggers on the ACQUIRING team: contender or bubble teams
+  // spending assets to land a quality player get the waive-or-stay screen.
+  // Rebuild teams acquiring a star sail through — no popup. A rebuild GIVING
+  // up a quality player for assets is the classic sell-high, no waiver needed.
+  function shouldTriggerWaiver(acquiringTeam) {
+    return ratings[acquiringTeam] === "contender" || ratings[acquiringTeam] === "bubble";
   }
   function showWaiverPopup(team, summary) {
     document.getElementById("waiverDetail").textContent = team + " offered: " + summary;
@@ -236,6 +240,7 @@
   }
   setTimeout(function() {
     var chiefTerms = "5 yrs, $30M/yr, $20M bonus, $90M guaranteed, no-trade";
+    // Chiefs are the acquiring team in this demo — contender, so waiver fires
     if (shouldTriggerWaiver("Kansas City Chiefs")) {
       showWaiverPopup("Kansas City Chiefs", chiefTerms);
     }
