@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fantasy GM versus Agents - Player Pool - V0.01</title>
+<title>Fantasy GM versus Agents - Rookie Player Pool - V0.02</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #0f1419; color: #e2e8f0; font-family: 'Segoe UI', Arial, sans-serif; padding: 16px; }
@@ -38,11 +38,11 @@
   <div class="header">
     <div>
       <h1>Fantasy GM versus Agents</h1>
-      <div class="subtitle">Player Pool - NFL Rosters</div>
+      <div class="subtitle">Rookie Player Pool - 2026 Draft Class</div>
     </div>
     <div style="text-align:right">
-      <a class="home-link" href="index.html">Back to Home</a>
-      <div class="version">11.26.26 V0.01</div>
+      <a class="home-link" href="rookie-draft.html">Back to Rookie Draft</a>
+      <div class="version">12.12.26 V0.02</div>
     </div>
   </div>
   <div class="filters" id="filters"></div>
@@ -54,27 +54,55 @@
       <div class="row"><span class="label">Position</span><span class="value" id="dPos"></span></div>
       <div class="row"><span class="label">Team</span><span class="value" id="dTeam"></span></div>
       <div class="row"><span class="label">Age</span><span class="value" id="dAge"></span></div>
-      <div class="row"><span class="label">Expected Salary</span><span class="value" id="dSalary"></span></div>
-      <div class="row"><span class="label">Contract Term</span><span class="value" id="dTerm"></span></div>
+      <div class="row"><span class="label">Rookie Salary</span><span class="value" id="dSalary"></span></div>
+      <div class="row"><span class="label">Option Year</span><span class="value" id="dTerm"></span></div>
       <div class="row"><span class="label">Agent</span><span class="value" id="dAgent"></span></div>
       <button class="close" onclick="closeDetail()">Close</button>
     </div>
   </div>
-<script src="players.js"></script>
 <script>
   var agents = ["Marcus Delacroix","Elena Vasquez","Jamal Brooks","Priya Nair","Derek Okafor","Sofia Reyes"];
-  var terms = [1,2,3,4,5];
-  var salaries = {
-    "QB": {min: 8000000, max: 55000000}, "RB": {min: 3000000, max: 30000000},
-    "WR": {min: 3000000, max: 35000000}, "TE": {min: 2500000, max: 20000000},
-    "DE": {min: 4000000, max: 35000000}, "DT": {min: 3000000, max: 30000000},
-    "LB": {min: 3000000, max: 28000000}, "CB": {min: 3000000, max: 30000000},
-    "S": {min: 2500000, max: 25000000}, "OT": {min: 4000000, max: 30000000},
-    "G": {min: 3000000, max: 20000000}
-  };
+  var rookiePool = [
+    {name:"Fernando Mendoza",pos:"QB",team:"Raiders",age:22,sal:14.3,opt:4.8},
+    {name:"Jeremiyah Love",pos:"RB",team:"Cardinals",age:21,sal:13.2,opt:4.4},
+    {name:"Jadarian Price",pos:"RB",team:"Seahawks",age:22,sal:12.8,opt:4.3},
+    {name:"Carnell Tate",pos:"WR",team:"Titans",age:22,sal:12.4,opt:4.1},
+    {name:"Makai Lemon",pos:"WR",team:"Eagles",age:21,sal:11.9,opt:4.0},
+    {name:"KC Concepcion",pos:"WR",team:"Browns",age:22,sal:11.5,opt:3.8},
+    {name:"Jordyn Tyson",pos:"WR",team:"Saints",age:22,sal:11.1,opt:3.7},
+    {name:"Ty Simpson",pos:"QB",team:"Rams",age:23,sal:10.6,opt:3.5},
+    {name:"Carson Beck",pos:"QB",team:"Cardinals",age:23,sal:10.2,opt:3.4},
+    {name:"Drew Allar",pos:"QB",team:"Steelers",age:22,sal:9.8,opt:3.3},
+    {name:"Cade Klubnik",pos:"QB",team:"Jets",age:22,sal:9.4,opt:3.1},
+    {name:"Kenyon Sadiq",pos:"TE",team:"Jets",age:22,sal:8.9,opt:3.0},
+    {name:"Marcus Williams",pos:"RB",team:"Bills",age:22,sal:4.1,opt:1.4},
+    {name:"DeShawn Jackson",pos:"WR",team:"Ravens",age:22,sal:3.9,opt:1.3},
+    {name:"Tyler Reed",pos:"OT",team:"Cowboys",age:22,sal:3.7,opt:1.2},
+    {name:"Chris Moore",pos:"CB",team:"--",age:22,sal:3.5,opt:1.2},
+    {name:"Andre Davis",pos:"S",team:"49ers",age:22,sal:3.3,opt:1.1},
+    {name:"James Brown",pos:"LB",team:"Packers",age:22,sal:3.1,opt:1.0},
+    {name:"Mike Taylor",pos:"DE",team:"Vikings",age:22,sal:2.9,opt:1.0},
+    {name:"Ryan Clark",pos:"DT",team:"Broncos",age:22,sal:2.7,opt:0.9},
+    {name:"Sam Wilson",pos:"G",team:"Chiefs",age:22,sal:2.5,opt:0.8},
+    {name:"Tom Harris",pos:"TE",team:"Dolphins",age:22,sal:2.3,opt:0.8},
+    {name:"Dan Lewis",pos:"RB",team:"Bears",age:22,sal:2.1,opt:0.7},
+    {name:"Joe Martin",pos:"WR",team:"Bengals",age:22,sal:1.9,opt:0.6},
+    {name:"Alex Turner",pos:"QB",team:"Texans",age:22,sal:1.7,opt:0.6},
+    {name:"Brian Scott",pos:"RB",team:"Colts",age:22,sal:1.5,opt:0.5},
+    {name:"Chris Evans",pos:"WR",team:"Falcons",age:22,sal:1.3,opt:0.4},
+    {name:"Derek King",pos:"OT",team:"Lions",age:22,sal:1.1,opt:0.4},
+    {name:"Ethan Moore",pos:"CB",team:"Saints",age:22,sal:0.9,opt:0.3},
+    {name:"Frank Hall",pos:"S",team:"Buccaneers",age:22,sal:0.8,opt:0.3},
+    {name:"Greg Young",pos:"LB",team:"Panthers",age:22,sal:0.7,opt:0.2},
+    {name:"Henry Ward",pos:"DE",team:"Commanders",age:22,sal:0.6,opt:0.2},
+    {name:"Ian Ross",pos:"DT",team:"Patriots",age:22,sal:0.5,opt:0.2},
+    {name:"Jake Bell",pos:"G",team:"Eagles",age:22,sal:0.4,opt:0.1},
+    {name:"Kyle Ford",pos:"TE",team:"Giants",age:22,sal:0.3,opt:0.1},
+    {name:"Leo Grant",pos:"K",team:"Jets",age:22,sal:0.2,opt:0.1}
+  ];
   var pool = document.getElementById("pool");
   var filters = document.getElementById("filters");
-  var positions = ["All","QB","RB","WR","TE","DE","DT","LB","CB","S","OT","G"];
+  var positions = ["All","QB","RB","WR","TE","DE","DT","LB","CB","S","OT","G","K"];
   var currentFilter = "All";
   positions.forEach(function(p) {
     var btn = document.createElement("button");
@@ -88,24 +116,16 @@
     };
     filters.appendChild(btn);
   });
-  function expectedSalary(pos) {
-    var r = salaries[pos] || {min: 2000000, max: 10000000};
-    var val = r.min + Math.random() * (r.max - r.min);
-    return Math.round(val / 1000000) * 1000000;
-  }
-  function fmt(n) { return "$" + n.toLocaleString("en-US"); }
+  function fmt(n) { return "$" + n.toFixed(1) + "M"; }
   function renderPool() {
     pool.innerHTML = "";
-    playerPool.forEach(function(p, i) {
+    rookiePool.forEach(function(p, i) {
       if (currentFilter !== "All" && p.pos !== currentFilter) return;
-      var sal = expectedSalary(p.pos);
-      p._salary = sal;
       p._agent = agents[i % agents.length];
-      p._term = terms[i % terms.length];
       var card = document.createElement("div");
       card.className = "card";
       card.onclick = function() { showDetail(p); };
-      card.innerHTML = "<div class=\"name\">" + p.name + "</div><div class=\"pos\">" + p.pos + "</div><div class=\"team\">" + p.team + "</div><div class=\"age\">Age " + p.age + "</div><div class=\"salary\">" + fmt(sal) + "</div>";
+      card.innerHTML = "<div class=\"name\">" + p.name + "</div><div class=\"pos\">" + p.pos + "</div><div class=\"team\">" + p.team + "</div><div class=\"age\">Age " + p.age + "</div><div class=\"salary\">" + fmt(p.sal) + "</div>";
       pool.appendChild(card);
     });
   }
@@ -115,8 +135,8 @@
     document.getElementById("dPos").textContent = p.pos;
     document.getElementById("dTeam").textContent = p.team;
     document.getElementById("dAge").textContent = p.age;
-    document.getElementById("dSalary").textContent = fmt(p._salary) + "/yr";
-    document.getElementById("dTerm").textContent = p._term + " years";
+    document.getElementById("dSalary").textContent = fmt(p.sal) + "/yr";
+    document.getElementById("dTerm").textContent = "Option: " + fmt(p.opt);
     document.getElementById("dAgent").textContent = p._agent;
     document.getElementById("detail").classList.add("show");
   }
