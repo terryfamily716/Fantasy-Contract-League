@@ -44,6 +44,17 @@ body{background:#0f1419;color:#e8e8e8;font-family:Arial,sans-serif}
 .btn-pass{flex:1;background:#6b7280;color:#fff;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:bold;cursor:pointer}
 .btn-nego{flex:1;background:#f59e0b;color:#000;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:bold;cursor:pointer}
 .ai-note{color:#8a93a6;font-size:12px;margin-top:10px;text-align:center}
+
+.pool-wrap{padding:8px 12px 4px}
+.pool-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#8a93a6;margin-bottom:8px}
+.pool-head b{color:#FFD700}
+.pool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:340px;overflow-y:auto;padding:2px}
+.pool-card{background:#1a1f2e;border:1px solid #252b3d;border-radius:8px;padding:8px;font-size:12px;text-align:left}
+.pool-card.selectable{cursor:pointer}
+.pool-card.selectable:hover{border-color:#3b82f6}
+.pool-card .nm{font-weight:bold;font-size:13px;margin:4px 0 2px}
+.pool-card .mt{color:#8a93a6;font-size:11px}
+.pool-empty{color:#8a93a6;font-size:13px;padding:8px}
 </style>
 </head>
 <body>
@@ -56,15 +67,18 @@ body{background:#0f1419;color:#e8e8e8;font-family:Arial,sans-serif}
 </div>
 <div class="round-bar" id="roundBar"></div>
 <div class="cap-bar">League Cap: <b>$301M</b> | Your Team Used: <span class="cap-used" id="capUsed">$0</span> | Remaining: <span class="cap-left" id="capLeft">$301M</span></div>
+<div class="pool-wrap" id="poolWrap">
+<div class="pool-head"><div><b>Available Rookies</b> <span id="poolCount"></span></div><div id="poolHint"></div></div>
+<div class="pool-grid" id="poolGrid"></div>
+</div>
 <div class="board" id="board"></div>
 <div class="roster-grid" id="roster"></div>
+<script src="players.js"></script>
 <script>
 const TEAMS=["Jets","Titans","Raiders","Browns","Bengals","Chiefs","Dolphins","Bears","Jaguars","Giants","Chargers","Cardinals"];
-const PLAYERS=[
-{n:"Fernando Mendoza",p:"QB",t:"Raiders",s:14.3,o:4.8},{n:"Jeremiyah Love",p:"RB",t:"Cardinals",s:13.2,o:4.4},{n:"Jadarian Price",p:"RB",t:"Seahawks",s:12.8,o:4.3},{n:"Carnell Tate",p:"WR",t:"Titans",s:12.4,o:4.1},{n:"Makai Lemon",p:"WR",t:"Eagles",s:11.9,o:4.0},{n:"KC Concepcion",p:"WR",t:"Browns",s:11.5,o:3.8},{n:"Jordyn Tyson",p:"WR",t:"Saints",s:11.1,o:3.7},{n:"Ty Simpson",p:"QB",t:"Rams",s:10.6,o:3.5},{n:"Carson Beck",p:"QB",t:"Cardinals",s:10.2,o:3.4},{n:"Drew Allar",p:"QB",t:"Steelers",s:9.8,o:3.3},{n:"Cade Klubnik",p:"QB",t:"Jets",s:9.4,o:3.1},{n:"Kenyon Sadiq",p:"TE",t:"Jets",s:8.9,o:3.0},
-{n:"Marcus Williams",p:"RB",t:"Bills",s:4.1,o:1.4},{n:"DeShawn Jackson",p:"WR",t:"Ravens",s:3.9,o:1.3},{n:"Tyler Reed",p:"OT",t:"Cowboys",s:3.7,o:1.2},{n:"Chris Moore",p:"CB",s:3.5,o:1.2},{n:"Andre Davis",p:"S",t:"49ers",s:3.3,o:1.1},{n:"James Brown",p:"LB",t:"Packers",s:3.1,o:1.0},{n:"Mike Taylor",p:"DE",t:"Vikings",s:2.9,o:1.0},{n:"Ryan Clark",p:"DT",t:"Broncos",s:2.7,o:0.9},{n:"Sam Wilson",p:"G",t:"Chiefs",s:2.5,o:0.8},{n:"Tom Harris",p:"TE",t:"Dolphins",s:2.3,o:0.8},{n:"Dan Lewis",p:"RB",t:"Bears",s:2.1,o:0.7},{n:"Joe Martin",p:"WR",t:"Bengals",s:1.9,o:0.6},
-{n:"Alex Turner",p:"QB",t:"Texans",s:1.7,o:0.6},{n:"Brian Scott",p:"RB",t:"Colts",s:1.5,o:0.5},{n:"Chris Evans",p:"WR",t:"Falcons",s:1.3,o:0.4},{n:"Derek King",p:"OT",t:"Lions",s:1.1,o:0.4},{n:"Ethan Moore",p:"CB",t:"Saints",s:0.9,o:0.3},{n:"Frank Hall",p:"S",t:"Buccaneers",s:0.8,o:0.3},{n:"Greg Young",p:"LB",t:"Panthers",s:0.7,o:0.2},{n:"Henry Ward",p:"DE",t:"Commanders",s:0.6,o:0.2},{n:"Ian Ross",p:"DT",t:"Patriots",s:0.5,o:0.2},{n:"Jake Bell",p:"G",t:"Eagles",s:0.4,o:0.1},{n:"Kyle Ford",p:"TE",t:"Giants",s:0.3,o:0.1},{n:"Leo Grant",p:"K",t:"Jets",s:0.2,o:0.1}
-];
+const PLAYERS=(typeof rookiePool!=="undefined"?rookiePool:[]).map(function(r){
+ r.n=r.name;r.p=r.pos;r.t=r.team;return r;
+});
 const SLOT=[14.3,13.2,12.8,12.4,11.9,11.5,11.1,10.6,10.2,9.8,9.4,8.9,4.1,3.9,3.7,3.5,3.3,3.1,2.9,2.7,2.5,2.3,2.1,1.9,1.7,1.5,1.3,1.1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2];
 let currentPick=0,rosters=TEAMS.map(()=>([])),capUsed=0;
 const LEAGUE_CAP=301;
@@ -80,6 +94,7 @@ function renderBoard(r){
   cell.onclick=()=>handleCellClick(i,r);b.appendChild(cell);
  }
  document.getElementById("clock").textContent="ON THE CLOCK: "+TEAMS[currentPick%12]+" - Pick "+(currentPick+1);
+ renderAvailablePool();
  checkTurn();
 }
 function handleCellClick(team,round){
@@ -87,13 +102,47 @@ function handleCellClick(team,round){
  if(team!==0)return;
  nominate(team,round);
 }
+function availablePool(){
+ const drafted=rosters.flat();
+ return PLAYERS.filter(p=>drafted.indexOf(p)===-1);
+}
+function bestAvailable(){
+ const pool=availablePool().slice();
+ pool.sort(function(a,b){return (b.s-a.s)||(a.pick-b.pick);});
+ return pool[0]||null;
+}
+function renderAvailablePool(){
+ const grid=document.getElementById("poolGrid");
+ if(!grid)return;
+ const pool=availablePool();
+ const human=currentPick<60 && currentPick%12===0;
+ document.getElementById("poolCount").textContent="("+pool.length+" remaining)";
+ document.getElementById("poolHint").textContent=currentPick>=60?"Draft complete":(human?"Your pick: click any available rookie to open the contract":"AI teams are selecting the best available rookie by salary");
+ grid.innerHTML="";
+ if(!pool.length){grid.innerHTML='<div class="pool-empty">No rookies remaining</div>';return;}
+ pool.forEach(function(pl){
+  const card=document.createElement("div");
+  card.className="pool-card"+(human?" selectable":"");
+  card.innerHTML='<span class="pos-'+pl.p+'">'+pl.p+'</span><div class="nm">'+pl.n+'</div><div class="mt">'+pl.t+(pl.college?" | "+pl.college:"")+" | NFL #"+pl.pick+'</div><div><span class="salary">$'+pl.s.toFixed(1)+'M</span> <span class="option">Opt: $'+pl.o.toFixed(1)+'M</span></div>';
+  if(human) card.onclick=function(){selectPlayer(pl);};
+  grid.appendChild(card);
+ });
+}
 function nominate(team,round){
- const pool=PLAYERS.filter(p=>!rosters.flat().includes(p));
- if(!pool.length)return;
- const pl=pool[Math.floor(Math.random()*Math.min(pool.length,8))];
- const pickNum=currentPick+1;
- const slotVal=SLOT[Math.min(pickNum-1,59)];
- showPopup(pl,slotVal,team,round);
+ if(currentPick>=60)return;
+ if(team!==currentPick%12)return;
+ renderAvailablePool();
+ if(team!==0)return;
+ const wrap=document.getElementById("poolWrap");
+ if(wrap)wrap.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function selectPlayer(pl){
+ if(currentPick>=60)return;
+ if(currentPick%12!==0)return;
+ if(availablePool().indexOf(pl)===-1)return;
+ const round=Math.floor(currentPick/12)+1;
+ const slotVal=SLOT[Math.min(currentPick,59)];
+ showPopup(pl,slotVal,0,round);
 }
 function showPopup(pl,slotVal,team,round){
  const old=document.getElementById("pickPopup");if(old)old.remove();
@@ -125,9 +174,8 @@ function advanceTurn(){
  setTimeout(()=>aiPick(team),600);}
 function aiPick(team){
  const r=Math.floor(currentPick/12)+1;
- const pool=PLAYERS.filter(p=>!rosters.flat().includes(p));
- if(!pool.length){currentPick++;advanceTurn();return;}
- const pl=pool[0];
+ const pl=bestAvailable();
+ if(!pl){currentPick++;advanceTurn();return;}
  rosters[team].push(pl);
  capUsed+=SLOT[Math.min(currentPick,59)];
  document.getElementById("capUsed").textContent="$"+capUsed.toFixed(1)+"M";
@@ -151,7 +199,7 @@ function renderRoster(){
   }
  });
 }
-renderBoard(1);renderRoster();checkTurn();
+renderBoard(1);renderRoster();renderAvailablePool();checkTurn();
 </script>
 </body>
 </html>
