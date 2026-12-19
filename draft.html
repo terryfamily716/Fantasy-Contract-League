@@ -31,6 +31,15 @@
   .team-box .rating.bubble { color: #f59e0b; }
   .team-box .rating.rebuild { color: #ef4444; }
   .team-box.active { border-color: #ef4444; }
+  .team-box .record { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+  .team-box .drafted { font-size: 10px; color: #64748b; margin-top: 2px; }
+  .season-panel { background: #1a1f2e; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .season-panel h2 { font-size: 15px; color: #94a3b8; margin-bottom: 8px; }
+  .season-panel .season-status { font-size: 13px; color: #cbd5e1; margin-bottom: 10px; }
+  .season-panel .season-status b { color: #FFD700; }
+  .season-log { margin-top: 10px; font-size: 12px; color: #94a3b8; max-height: 180px; overflow-y: auto; }
+  .season-log .wk { padding: 6px 0; border-bottom: 1px solid #334155; }
+  .season-log .chg { color: #f59e0b; }
   .offer-feed { background: #1a1f2e; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
   .offer-feed h2 { font-size: 15px; color: #94a3b8; margin-bottom: 12px; }
   .offer-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 13px; }
@@ -85,6 +94,17 @@
     <div class="expected">Agent's expected value: 4 years, $28,000,000/yr, $16,000,000 bonus, $70,000,000 guaranteed. Wants a contender.</div>
     <div class="clock">Player decision clock: <span class="time" id="clock">23:58:41</span></div>
   </div>
+  <div class="season-panel" id="seasonPanel">
+    <h2>Startup Draft &amp; Simulated Season</h2>
+    <div class="season-status" id="seasonStatus"></div>
+    <div class="buttons">
+      <button class="btn btn-submit" id="btnCompleteDraft" onclick="completeStartupDraft()">Complete Startup Draft</button>
+      <button class="btn btn-submit" id="btnNextWeek" onclick="simulateNextWeek()">Simulate Next Week</button>
+      <button class="btn btn-pass" id="btnAutoSeason" onclick="toggleAutoSeason()">Auto-Play Season</button>
+      <button class="btn btn-pass" id="btnResetSeason" onclick="resetSeason()">Reset Season</button>
+    </div>
+    <div class="season-log" id="seasonLog"></div>
+  </div>
   <div class="teams-grid" id="teamsGrid"></div>
   <div class="offer-feed">
     <h2>Public Offer Feed</h2>
@@ -120,34 +140,20 @@
       </div>
     </div>
   </div>
+<script src="script.js"></script>
 <script>
   var teams = ["Your Team","Kansas City Chiefs","Buffalo Bills","Baltimore Ravens","San Francisco 49ers","Dallas Cowboys","Green Bay Packers","Philadelphia Eagles","Miami Dolphins","Denver Broncos","Seattle Seahawks","Las Vegas Raiders"];
-  var ratings = {
-    "Your Team": "contender",
-    "Kansas City Chiefs": "contender",
-    "Buffalo Bills": "contender",
-    "Baltimore Ravens": "contender",
-    "San Francisco 49ers": "contender",
-    "Dallas Cowboys": "bubble",
-    "Green Bay Packers": "bubble",
-    "Philadelphia Eagles": "bubble",
-    "Miami Dolphins": "bubble",
-    "Denver Broncos": "rebuild",
-    "Seattle Seahawks": "rebuild",
-    "Las Vegas Raiders": "rebuild"
-  };
-  var rosterStrength = {
-    "Your Team": 92, "Kansas City Chiefs": 95, "Buffalo Bills": 90, "Baltimore Ravens": 88,
-    "San Francisco 49ers": 87, "Dallas Cowboys": 78, "Green Bay Packers": 76, "Philadelphia Eagles": 74,
-    "Miami Dolphins": 72, "Denver Broncos": 55, "Seattle Seahawks": 52, "Las Vegas Raiders": 48
-  };
+  // Live ratings, filled in when the startup draft completes (see script.js).
+  var ratings = {};
+  var season = null;
+  var autoSeasonTimer = null;
   var injuries = { "San Francisco 49ers": ["star WR out 6 weeks"], "Dallas Cowboys": ["starting QB questionable"] };
   var grid = document.getElementById("teamsGrid");
   teams.forEach(function(t, i) {
     var box = document.createElement("div");
     box.className = "team-box" + (i === 0 ? " active" : "");
     var inj = injuries[t] ? " | " + injuries[t].join(", ") : "";
-    box.innerHTML = "<div class=\"team-name\">" + t + "</div><div class=\"roster-count\">0 players signed" + inj + "</div><div class=\"rating " + ratings[t] + "\">" + ratings[t].toUpperCase() + "</div>";
+    box.innerHTML = "<div class=\"team-name\">" + t + "</div><div class=\"roster-count\">0 players signed" + inj + "</div><div class=\"drafted\"></div><div class=\"record\"></div><div class=\"rating\">DRAFT IN PROGRESS</div>";
     grid.appendChild(box);
   });
   var secs = 23*3600 + 58*60 + 41;
@@ -166,28 +172,98 @@
     if (diff < 3600) return Math.floor(diff/60) + " min ago";
     return Math.floor(diff/3600) + " hr ago";
   }
-  function reevaluateRatings() {
-    teams.forEach(function(t) {
-      var str = rosterStrength[t];
-      if (injuries[t] && injuries[t].length > 0) str -= 10;
-      if (str >= 85) ratings[t] = "contender";
-      else if (str >= 70) ratings[t] = "bubble";
-      else ratings[t] = "rebuild";
-    });
+  function renderTeams() {
     var boxes = grid.querySelectorAll(".team-box");
     boxes.forEach(function(box, i) {
       var t = teams[i];
       var rEl = box.querySelector(".rating");
-      rEl.className = "rating " + ratings[t];
-      rEl.textContent = ratings[t].toUpperCase();
+      var drafted = (startupDraftResults[t] || []).length;
+      if (season && season.draftComplete) {
+        box.querySelector(".roster-count").textContent = drafted + " players drafted" + (injuries[t] ? " | " + injuries[t].join(", ") : "");
+        box.querySelector(".drafted").textContent = "Drafted salary: $" + season.totals[t].toFixed(1) + "M";
+        box.querySelector(".record").textContent = "Record: " + season.records[t].wins + "-" + season.records[t].losses;
+        rEl.className = "rating " + ratings[t];
+        rEl.textContent = ratings[t].toUpperCase();
+      } else {
+        rEl.className = "rating";
+        rEl.textContent = "DRAFT IN PROGRESS";
+      }
     });
+  }
+  function renderSeasonPanel() {
+    var status = document.getElementById("seasonStatus");
+    var done = season && season.draftComplete;
+    if (!done) {
+      status.innerHTML = "Startup draft in progress. Complete the draft to set each team's rating from the players they drafted.";
+    } else {
+      var avg = "League average drafted salary: $" + season.average.toFixed(1) + "M";
+      var wk = season.week === 0 ? "Season not started" : (season.week >= SEASON_WEEKS ? "Season complete (Week " + season.week + " of " + SEASON_WEEKS + ")" : "Week " + season.week + " of " + SEASON_WEEKS + " complete");
+      status.innerHTML = "Startup draft complete. " + avg + ". <b>" + wk + "</b>";
+    }
+    document.getElementById("btnCompleteDraft").disabled = !!done;
+    document.getElementById("btnNextWeek").disabled = !done || season.week >= SEASON_WEEKS;
+    document.getElementById("btnAutoSeason").disabled = !done || season.week >= SEASON_WEEKS;
+    document.getElementById("btnResetSeason").disabled = !done;
+    var log = document.getElementById("seasonLog");
+    log.innerHTML = "";
+    if (done) {
+      season.log.forEach(function(entry) {
+        var div = document.createElement("div");
+        div.className = "wk";
+        var chg = entry.changes.length ? "<div class=\"chg\">Rating changes: " + entry.changes.join("; ") + "</div>" : "<div>No rating changes</div>";
+        div.innerHTML = "<b>Week " + entry.week + ":</b> " + entry.results.join(", ") + chg;
+        log.appendChild(div);
+      });
+    }
+  }
+  function refreshRatingsUI() {
+    if (season && season.draftComplete) ratings = season.ratings;
+    renderTeams();
+    renderSeasonPanel();
+  }
+  function completeStartupDraft() {
+    season = createSeason(teams);
+    ratings = season.ratings;
+    saveSeason(season);
+    refreshRatingsUI();
+    maybeShowWaiverDemo();
+  }
+  function stopAutoSeason() {
+    if (autoSeasonTimer) { clearInterval(autoSeasonTimer); autoSeasonTimer = null; }
+    document.getElementById("btnAutoSeason").textContent = "Auto-Play Season";
+  }
+  function simulateNextWeek() {
+    if (!season || !season.draftComplete || season.week >= SEASON_WEEKS) { stopAutoSeason(); return; }
+    simulateSeasonWeek(season, teams);
+    ratings = season.ratings;
+    saveSeason(season);
+    refreshRatingsUI();
+    if (season.week >= SEASON_WEEKS) stopAutoSeason();
+  }
+  function toggleAutoSeason() {
+    if (autoSeasonTimer) { stopAutoSeason(); return; }
+    if (!season || !season.draftComplete || season.week >= SEASON_WEEKS) return;
+    document.getElementById("btnAutoSeason").textContent = "Pause Season";
+    autoSeasonTimer = setInterval(simulateNextWeek, 2500);
+  }
+  function resetSeason() {
+    stopAutoSeason();
+    if (!season || !season.draftComplete) return;
+    teams.forEach(function(t) { season.records[t] = { wins: 0, losses: 0 }; season.ratings[t] = season.draftRatings[t]; });
+    season.week = 0;
+    season.log = [];
+    ratings = season.ratings;
+    saveSeason(season);
+    refreshRatingsUI();
   }
   // No-trade waiver triggers on the ACQUIRING team: contender or bubble teams
   // spending assets to land a quality player get the waive-or-stay screen.
   // Rebuild teams acquiring a star sail through — no popup. A rebuild GIVING
   // up a quality player for assets is the classic sell-high, no waiver needed.
   function shouldTriggerWaiver(acquiringTeam) {
-    return ratings[acquiringTeam] === "contender" || ratings[acquiringTeam] === "bubble";
+    // Uses the live rating: set from the startup draft, then updated each simulated week.
+    var r = (season && season.draftComplete) ? season.ratings[acquiringTeam] : ratings[acquiringTeam];
+    return r === "contender" || r === "bubble";
   }
   function showWaiverPopup(team, summary) {
     document.getElementById("waiverDetail").textContent = team + " offered: " + summary;
@@ -238,14 +314,26 @@
     row.innerHTML = "<span class=\"team\">Your Team</span><span class=\"terms\">Passed</span><span class=\"time-ago\">just now</span>";
     feed.insertBefore(row, feed.firstChild);
   }
-  setTimeout(function() {
+  var waiverDemoShown = false;
+  var waiverDemoTimerDone = false;
+  function maybeShowWaiverDemo() {
+    // Wait until the startup draft is complete so the check uses the draft-derived rating.
+    if (waiverDemoShown || !waiverDemoTimerDone || !season || !season.draftComplete) return;
+    waiverDemoShown = true;
     var chiefTerms = "5 yrs, $30M/yr, $20M bonus, $90M guaranteed, no-trade";
-    // Chiefs are the acquiring team in this demo — contender, so waiver fires
+    // Chiefs are the acquiring team in this demo — waiver fires if they are a contender or bubble
     if (shouldTriggerWaiver("Kansas City Chiefs")) {
       showWaiverPopup("Kansas City Chiefs", chiefTerms);
     }
+  }
+  setTimeout(function() {
+    waiverDemoTimerDone = true;
+    maybeShowWaiverDemo();
   }, 8000);
-  setInterval(reevaluateRatings, 30000);
+  // Restore a saved draft/season, otherwise wait for the startup draft to be completed.
+  season = loadSeason(teams);
+  if (season) { ratings = season.ratings; }
+  refreshRatingsUI();
 </script>
 </body>
 </html>
